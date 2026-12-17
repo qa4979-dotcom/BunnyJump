@@ -14,16 +14,14 @@ data class GameUiState(
     val status: Status = Status.READY,
     val x: Float = 180f, val y: Float = 565f, val vy: Float = -13f,
     val facing: Int = 1, val scroll: Float = 0f, val stars: Int = 0,
-    val best: Int = 0, val tick: Int = 0,
+    val best: Int = 0, val tick: Int = 0, val height: Int = 0,
     val platforms: List<Platform> = listOf(
         Platform(180f,565f), Platform(265f,465f,star=true),
         Platform(144f,365f), Platform(78f,265f,Kind.CLOUD,true,0.55f),
         Platform(207f,165f,Kind.SPRING), Platform(289f,65f,star=true),
         Platform(171f,-35f)
     )
-) {
-    val height get() = (scroll / 6).toInt()
-}
+)
 
 fun nextPlatform(top: Platform, random: Random): Platform {
     val delta = random.nextInt(82,131) * if (top.origin < 180) 1 else -1
@@ -43,6 +41,7 @@ fun step(s: GameUiState, direction: Int, random: Random = Random.Default): GameU
     var vy = s.vy + 0.55f
     var y = s.y + vy
     var stars = s.stars
+    var height = s.height
     val moved = s.platforms.map { p ->
         val left = max(46f,p.origin-30)
         val right = min(314f,p.origin+30)
@@ -52,6 +51,7 @@ fun step(s: GameUiState, direction: Int, random: Random = Random.Default): GameU
         if (picked) stars++
         if (vy > 0 && s.y <= p.y && y >= p.y && abs(x-px) <= 51) {
             y = p.y
+            height = max(height, ((565f + s.scroll - y) / 6).toInt())
             vy = if (p.kind == Kind.SPRING) -18.5f else -13f
         }
         p.copy(x=px,dx=dx,star=p.star && !picked)
@@ -62,6 +62,6 @@ fun step(s: GameUiState, direction: Int, random: Random = Random.Default): GameU
     val over = y > 765
     return s.copy(x=x,y=y+shift,vy=vy,scroll=s.scroll+shift,stars=stars,
         facing=if(direction==0) s.facing else direction, tick=s.tick+1,
-        best=max(s.best,((s.scroll+shift)/6).toInt()), platforms=platforms,
+        height=height, best=max(s.best,height), platforms=platforms,
         status=if(over) Status.OVER else s.status)
 }
