@@ -1,0 +1,133 @@
+package com.moon.hop
+
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.*
+import androidx.activity.viewModels
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.*
+
+class MainActivity : ComponentActivity() {
+    private val game by viewModels<GameViewModel>()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { MaterialTheme { GameScreen(game) } }
+    }
+    override fun onPause() {
+        game.pause()
+        super.onPause()
+    }
+}
+
+private val plum = Color(0xff472551)
+private val cream = Color(0xfffff6df)
+private val pink = Color(0xffffafad)
+
+@Composable
+private fun Label(text:String, size:Int, modifier:Modifier=Modifier, color:Color=plum) {
+    Text(text, modifier, color=color, fontSize=size.sp, fontWeight=FontWeight.Black,
+        style=TextStyle(shadow=Shadow(if(color==plum) Color.White else plum,Offset(0f,5f))))
+}
+
+@Composable
+private fun Tile(text:String, modifier:Modifier=Modifier, color:Color=cream,
+                 size:Int=21, action:(()->Unit)?=null) {
+    val shape = RoundedCornerShape(15.dp)
+    Box(modifier.background(plum,shape).padding(bottom=5.dp)
+        .clip(shape).background(color).border(3.dp,plum,shape)
+        .then(if(action!=null) Modifier.clickable(onClick=action) else Modifier)
+        .padding(horizontal=14.dp,vertical=9.dp),contentAlignment=Alignment.Center) {
+        Label(text,size)
+    }
+}
+
+@Composable
+fun GameScreen(game: GameViewModel) {
+    val s by game.uiState.collectAsState()
+    LaunchedEffect(s.status) {
+        if (s.status != Status.PLAYING) return@LaunchedEffect
+        Log.d("GameLoop","start tick=${s.tick}")
+        try {
+            while(isActive) {
+                game.advance()
+                delay(16)
+            }
+        } finally {
+            Log.d("GameLoop","stop tick=${game.uiState.value.tick} status=${game.uiState.value.status}")
+        }
+    }
+    BackHandler(s.status != Status.READY) {
+        if(s.status == Status.PLAYING) game.pause() else game.change(Status.READY)
+    }
+    Box(Modifier.fillMaxSize()) {
+        Image(painterResource(R.drawable.sky),null,Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
+        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            GameCanvas(s)
+            if(s.status == Status.READY) {
+                Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Spacer(Modifier.weight(1.5f))
+                    Label("토끼는",32)
+                    Label("달에 가고 싶어",40,color=Color.White)
+                    Spacer(Modifier.weight(4f))
+                    Label("최고 기록   ${s.best} m",19)
+                    Spacer(Modifier.height(12.dp))
+                    Tile("게임 시작",Modifier.width(208.dp),pink,25) { game.change(Status.PLAYING) }
+                    Spacer(Modifier.height(18.dp))
+                    Label("자동 점프  ·  ◀ ▶ 를 꾹 눌러 이동",15)
+                    Spacer(Modifier.weight(1.3f))
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(14.dp),Arrangement.SpaceBetween,Alignment.CenterVertically) {
+                    Tile("★ ${s.stars}",size=17)
+                    Label("${s.height} m",30,color=Color.White)
+                    Tile("Ⅱ") { game.pause() }
+                }
+                if(s.status == Status.PLAYING) {
+                    Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+                        Arrangement.SpaceBetween) {
+                        for(d in listOf(-1,1)) {
+                            Tile(if(d<0) "◀" else "▶",Modifier.size(82.dp).pointerInput(d) {
+                                detectTapGestures(onPress={
+                                    game.direction=d
+                                    try { tryAwaitRelease() }
+                                    finally { if(game.direction==d) game.direction=0 }
+                                })
+                            },size=32)
+                        }
+                    }
+                } else {
+                    val paused = s.status == Status.PAUSED
+                    Box(Modifier.fillMaxSize().background(plum.copy(alpha=0.48f)),Alignment.Center) {
+                        Column(Modifier.background(cream,RoundedCornerShape(24.dp))
+                            .border(3.dp,plum,RoundedCornerShape(24.dp)).padding(26.dp),
+                            horizontalAlignment=Alignment.CenterHorizontally,
+                            verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                            Label(if(paused) "잠깐 쉬기" else "점프 종료!",28)
+                            Label("${s.height} m    ★ ${s.stars}    최고 ${s.best} m",16)
+                            Tile(if(paused) "계속하기" else "다시하기",Modifier.width(190.dp),pink) {
+                                game.change(Status.PLAYING)
+                            }
+                            Tile("처음으로",Modifier.width(190.dp)) { game.change(Status.READY) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
