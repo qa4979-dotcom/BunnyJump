@@ -8,7 +8,7 @@ enum class Kind { GRASS, CLOUD, SPRING }
 
 // 가상 화면 360 x 720. x는 중심, y는 발바닥과 발판 윗면 기준이다.
 data class Platform(val x: Float, val y: Float, val kind: Kind = Kind.GRASS,
-                    val star: Boolean = false, val dx: Float = 0f)
+                    val star: Boolean = false, val dx: Float = 0f, val origin: Float = x)
 
 data class GameUiState(
     val status: Status = Status.READY,
@@ -26,13 +26,13 @@ data class GameUiState(
 }
 
 fun nextPlatform(top: Platform, random: Random): Platform {
-    val delta = random.nextInt(82,131) * if (top.x < 180) 1 else -1
+    val delta = random.nextInt(82,131) * if (top.origin < 180) 1 else -1
     val kind = when(random.nextInt(10)) {
         0 -> Kind.SPRING
         1,2 -> Kind.CLOUD
         else -> Kind.GRASS
     }
-    return Platform((top.x+delta).coerceIn(48f,312f),top.y-random.nextInt(90,115),
+    return Platform((top.origin+delta).coerceIn(48f,312f),top.y-random.nextInt(90,115),
         kind,random.nextBoolean(),if(kind==Kind.CLOUD) 0.6f else 0f)
 }
 
@@ -44,8 +44,10 @@ fun step(s: GameUiState, direction: Int, random: Random = Random.Default): GameU
     var y = s.y + vy
     var stars = s.stars
     val moved = s.platforms.map { p ->
-        val px = (p.x + p.dx).coerceIn(46f,314f)
-        val dx = if (px == 46f || px == 314f) -p.dx else p.dx
+        val left = max(46f,p.origin-30)
+        val right = min(314f,p.origin+30)
+        val px = (p.x + p.dx).coerceIn(left,right)
+        val dx = if (px == left || px == right) -p.dx else p.dx
         val picked = p.star && abs(x-px)<25 && abs(y-17-(p.y-36))<29
         if (picked) stars++
         if (vy > 0 && s.y <= p.y && y >= p.y && abs(x-px) <= 51) {
