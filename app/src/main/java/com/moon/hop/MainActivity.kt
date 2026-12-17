@@ -76,7 +76,7 @@ fun GameScreen(game: GameViewModel) {
         if(s.status == Status.PLAYING) game.pause() else game.change(Status.READY)
     }
     Box(Modifier.fillMaxSize()) {
-        Image(painterResource(R.drawable.sky),null,Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
+        Sky(s)
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             GameCanvas(s)
             if(s.status == Status.READY) {
@@ -90,25 +90,27 @@ fun GameScreen(game: GameViewModel) {
                     Tile("게임 시작",Modifier.width(208.dp),pink,25) { game.change(Status.PLAYING) }
                     Spacer(Modifier.height(18.dp))
                     Label("자동 점프  ·  ◀ ▶ 를 꾹 눌러 이동",15)
+                    Label("별 3개를 모으면 떨어져도 한 번 더!",14)
                     Spacer(Modifier.weight(1.3f))
                 }
             } else {
                 Row(Modifier.fillMaxWidth().padding(14.dp),Arrangement.SpaceBetween,Alignment.CenterVertically) {
-                    Tile("★ ${s.stars}",size=17)
+                    Tile("★ ${s.availableStars}",color=if(s.availableStars>=3) Color(0xffffdc73) else cream,size=17)
                     Label("${s.height} m",30,color=Color.White)
                     Tile("Ⅱ") { game.pause() }
                 }
                 if(s.status == Status.PLAYING) {
+                    if(s.rescueTicks>0) Tile("★ −3   다시 점프!",Modifier.align(Alignment.Center).offset(y=(-95).dp),size=16)
                     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
                         Arrangement.SpaceBetween) {
                         for(d in listOf(-1,1)) {
                             Tile(if(d<0) "◀" else "▶",Modifier.size(82.dp).pointerInput(d) {
                                 detectTapGestures(onPress={
-                                    game.direction=d
+                                    game.press(d)
                                     try { tryAwaitRelease() }
-                                    finally { if(game.direction==d) game.direction=0 }
+                                    finally { game.release(d) }
                                 })
-                            },size=32)
+                            },color=if(game.direction==d) pink else cream,size=32)
                         }
                     }
                 } else {
@@ -119,7 +121,8 @@ fun GameScreen(game: GameViewModel) {
                             horizontalAlignment=Alignment.CenterHorizontally,
                             verticalArrangement=Arrangement.spacedBy(14.dp)) {
                             Label(if(paused) "잠깐 쉬기" else "점프 종료!",28)
-                            Label("${s.height} m    ★ ${s.stars}    최고 ${s.best} m",16)
+                            Label("${s.height} m   ·   최고 ${s.best} m",18)
+                            Label("별 ${s.stars}개 수집   ·   구조 ${s.rescues}회",15)
                             Tile(if(paused) "계속하기" else "다시하기",Modifier.width(190.dp),pink) {
                                 game.change(Status.PLAYING)
                             }

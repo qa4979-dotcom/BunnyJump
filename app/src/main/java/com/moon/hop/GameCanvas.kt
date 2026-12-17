@@ -1,6 +1,9 @@
 package com.moon.hop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -60,12 +63,29 @@ private fun DrawScope.star() {
 }
 
 @Composable
+fun Sky(s: GameUiState) {
+    Image(painterResource(R.drawable.sky),null,Modifier.fillMaxSize(),contentScale=ContentScale.FillBounds)
+    Canvas(Modifier.fillMaxSize()) {
+        val sunset = (1f-abs(s.height-100)/100f).coerceAtLeast(0f)
+        val night = ((s.height-100)/150f).coerceIn(0f,1f)
+        drawRect(Brush.verticalGradient(listOf(Color(0xff913f9d),Color(0xffff824c))),alpha=sunset*0.55f)
+        drawRect(Brush.verticalGradient(listOf(Color(0xff100d45),Color(0xff533688))),alpha=night*0.85f)
+        if(night>0) {
+            for(i in 1..68) {
+                val center = Offset(size.width*((i*71)%101)/101f,
+                    (size.height*((i*53)%97)/97f+s.scroll*0.2f)%size.height)
+                drawCircle(Color.White, (1.5f+sin(s.tick/18f+i))*size.width/720,center,alpha=night)
+            }
+        }
+    }
+}
+
+@Composable
 fun GameCanvas(s: GameUiState) {
     val bunny = ImageBitmap.imageResource(R.drawable.bunny)
     Canvas(Modifier.fillMaxSize()) {
+        clipRect {
         scale(size.width/360f,size.height/720f,Offset.Zero) {
-            val night = (s.height/350f).coerceAtMost(1f)
-            block(0,0,360,720,Color(0xff201059).copy(alpha=night*0.65f))
             if (s.status == Status.READY) {
                 translate(180f,407f) {
                     scale(1.55f,1.55f,Offset.Zero) { island(Kind.GRASS) }
@@ -79,6 +99,14 @@ fun GameCanvas(s: GameUiState) {
                         if(p.star) translate(0f,-36f+3*sin(s.tick/9f)) { star() }
                     }
                 }
+                for (e in s.effects) {
+                    val color = if(e.gold) Color(0xffffdf51) else Color.White
+                    for (i in -3..3) {
+                        val x = e.x + i*(3f+e.age*0.8f)
+                        val y = e.y - (5-abs(i))*e.age*0.55f + e.age*e.age*0.06f
+                        block(x.toInt(),y.toInt(),4,4,color.copy(alpha=1-e.age/19f))
+                    }
+                }
                 translate(s.x,s.y) {
                     scale(s.facing.toFloat(),1f,Offset.Zero) {
                         rotate(if(s.vy>0) 12f else -5f,Offset(0f,-21f)) {
@@ -89,6 +117,7 @@ fun GameCanvas(s: GameUiState) {
                     }
                 }
             }
+        }
         }
     }
 }
