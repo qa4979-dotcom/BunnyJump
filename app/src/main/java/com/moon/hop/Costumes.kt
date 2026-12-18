@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.unit.IntSize
 
 // 같은 픽셀 도안을 미리보기, 시작 화면, 실제 점프에 공통으로 사용한다.
+// AI 활용 · 문자별 색상을 지정한 모자 도안을 토끼 머리 위에 겹친다.
 private val hats = mapOf(
     Outfit.SPROUT to listOf(
         "         #### ",
@@ -54,6 +55,7 @@ private val hats = mapOf(
         "  #########  ")
 )
 
+// 교재 5.1.3~4 · 같은 이미지를 좌표와 배율만 바꾸어 재사용한다.
 fun DrawScope.rabbit(image: ImageBitmap, outfit: Outfit, x: Float, y: Float, w: Float, h: Float) {
     translate(x,y) {
         scale(w/32,h/32,Offset.Zero) {

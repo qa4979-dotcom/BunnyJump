@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.*
 import kotlin.math.*
 
 private val ink = Color(0xff48274d)
+// 교재 5.1.2 · 작은 사각형을 이어 도트 그래픽을 만든다.
 private fun DrawScope.block(x:Int,y:Int,w:Int,h:Int,c:Color) =
     drawRect(c,Offset(x.toFloat(),y.toFloat()),Size(w.toFloat(),h.toFloat()))
 
@@ -62,9 +63,11 @@ fun DrawScope.coin() {
 
 @Composable
 fun GameCanvas(s: GameUiState) {
+    // 교재 5.1.3, 5.4 · 이미지를 읽어 속도에 따라 토끼의 자세를 바꾼다.
     val bunny = ImageBitmap.imageResource(R.drawable.bunny)
     Canvas(Modifier.fillMaxSize()) {
         clipRect {
+        // 교재 5.1.4 · 가상 좌표를 기기의 화면 크기에 맞춘다.
         scale(size.width/360f,size.height/720f,Offset.Zero) {
             if (s.status == Status.READY) {
                 translate(180f,407f) {

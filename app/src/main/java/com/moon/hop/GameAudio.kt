@@ -25,6 +25,7 @@ fun cues(before: GameUiState, after: GameUiState): List<Cue> = buildList {
     }
 }
 
+// AI 활용 · SoundPool에 짧은 효과음을 미리 읽어 두고 사건별로 재생한다.
 class GameAudio(context: Context) {
     private val pool = SoundPool.Builder().setMaxStreams(6)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)

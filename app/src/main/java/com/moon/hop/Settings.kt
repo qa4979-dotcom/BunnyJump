@@ -19,6 +19,7 @@ data class GameSettings(
     val buttonSize: Int = 82,
     val movingSky: Boolean = true
 ) {
+    // AI 활용 · 저장을 누른 설정만 SharedPreferences에 남긴다.
     fun save(prefs: SharedPreferences) {
         prefs.edit().putInt("music",music).putInt("effects",effects)
             .putInt("buttons",buttonSize).putBoolean("movingSky",movingSky).apply()
@@ -51,8 +52,10 @@ private fun Volume(title:String, value:Int, update:(Int)->Unit) {
 
 @Composable
 fun SettingsDialog(current:GameSettings, dismiss:()->Unit, apply:(GameSettings)->Unit) {
+    // 교재 6.1.1, 6.1.4 · 편집 중인 값은 remember로 보관하고 저장할 때만 상위로 전달한다.
     var draft by remember { mutableStateOf(current) }
     val edge = RoundedCornerShape(22.dp)
+    // 교재 2.3 응용 · 현재 화면 위에 설정 대화 상자를 띄운다.
     Dialog(onDismissRequest=dismiss) {
         Column(Modifier.fillMaxWidth().background(cream,edge).border(3.dp,plum,edge)
             .verticalScroll(rememberScrollState()).padding(20.dp)) {

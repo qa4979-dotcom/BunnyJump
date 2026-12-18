@@ -28,7 +28,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
 }
 
-// Windows JDK 17의 인수 파일에서 한글 경로가 깨지지 않도록 URL로 전달한다.
+// AI 활용 · Windows JDK 17에서 한글 테스트 경로를 JAR의 URL로 전달한다.
 if (System.getProperty("os.name").startsWith("Windows") && projectDir.path.any { it.code > 127 }) {
     tasks.withType<Test>().configureEach {
         doFirst {

@@ -5,6 +5,7 @@ import org.junit.Test
 import kotlin.random.Random
 import kotlin.math.abs
 
+// AI 활용 · JUnit으로 착지, 목숨, 구매 등 게임 규칙을 자동 검증한다.
 class GameTest {
     private val play = GameUiState(status=Status.PLAYING)
 

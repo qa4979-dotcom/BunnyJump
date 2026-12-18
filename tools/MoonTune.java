@@ -5,6 +5,7 @@ import static java.lang.Math.*;
 
 // Run from the project root with java tools/MoonTune.java.
 // 140 BPM, 32 bars. All voices are generated locally, without sample libraries.
+// AI-assisted: synthesize the original looping soundtrack as PCM.
 class MoonTune {
     static final int RATE = 22050, STEP = RATE*60/140/4;
     static final double[] mix = new double[STEP*16*32];

@@ -15,6 +15,7 @@ data class Wardrobe(
     val owned: Set<Outfit> = setOf(Outfit.CLASSIC),
     val wearing: Outfit = Outfit.CLASSIC
 ) {
+    // AI 활용 · 이미 구매한 옷은 무료로 입고 잔액이 충분할 때만 새 옷을 구매한다.
     fun equip(item: Outfit): Wardrobe {
         if (item in owned) return copy(wearing=item)
         if (balance < item.price) return this
@@ -23,6 +24,7 @@ data class Wardrobe(
 }
 
 // 금화 잔액과 옷장을 한 번에 저장한다. 앱 데이터 삭제 시 초기화된다.
+// AI 활용 · 교재 6장 이후의 로컬 저장 기능을 적용해 앱을 닫아도 구매 내역을 유지한다.
 class WardrobeStore(private val prefs: SharedPreferences) {
     fun load(): Wardrobe {
         val names = prefs.getStringSet("owned",emptySet()).orEmpty()

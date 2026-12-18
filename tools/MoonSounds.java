@@ -4,6 +4,7 @@ import java.util.Random;
 import static java.lang.Math.*;
 
 // java tools/MoonSounds.java
+// AI-assisted: render short pitch envelopes for game events.
 class MoonSounds {
     static final int RATE=22050;
     static final Random rand=new Random(14);

@@ -28,11 +28,13 @@ fun Gold(amount: Int) {
 @Composable
 fun Shop(w: Wardrobe, equip: (Outfit)->Unit, start: ()->Unit, home: ()->Unit) {
     val bunny = ImageBitmap.imageResource(R.drawable.bunny)
+    // 교재 6.1.3 · 미리 보는 옷과 실제 착용한 옷을 구분한다.
     var item by rememberSaveable { mutableStateOf(w.wearing) }
     val owned = item in w.owned
     val active = item == w.wearing
     val affordable = w.balance >= item.price
     val edge = RoundedCornerShape(16.dp)
+    // 교재 2.1.1~2 · 상점은 세로로, 코스튬 목록은 가로로 배치한다.
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         horizontalAlignment=Alignment.CenterHorizontally,
         verticalArrangement=Arrangement.spacedBy(14.dp)) {

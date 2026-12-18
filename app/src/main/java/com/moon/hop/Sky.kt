@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.IntSize
 import kotlin.math.*
 
 // 모든 좌표는 게임과 같은 360 x 720 기준이다.
+// 교재 5.1.2 · 별과 행성의 윤곽을 사각형으로 그린다.
 private fun DrawScope.pixel(x: Float,y: Float,w: Float,h: Float,c: Color) {
     drawRect(c,Offset(x.roundToInt().toFloat(),y.roundToInt().toFloat()),Size(w,h))
 }
@@ -58,6 +59,7 @@ private fun DrawScope.planet(r:Int, base:Color, light:Color, ring:Boolean) {
 @Composable
 fun Sky(s:GameUiState, moving: Boolean) {
     // 도달한 높이뿐 아니라 카메라의 연속 이동량도 반영해 색 전환을 부드럽게 한다.
+    // AI 활용 · 카메라 이동량에 따라 하늘 색과 천체 위치를 바꾼다.
     val altitude = if (moving) s.scroll / 6f else 0f
     val sky = ImageBitmap.imageResource(R.drawable.sky)
     Canvas(Modifier.fillMaxSize()) {

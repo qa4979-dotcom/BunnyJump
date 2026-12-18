@@ -12,6 +12,7 @@ data class Platform(val x: Float, val y: Float, val kind: Kind = Kind.GRASS,
                     val coin: Boolean = false, val dx: Float = 0f, val origin: Float = x,
                     val width: Float = 84f, val expiresAt: Long? = null)
 
+// 교재 6.2.2 · 한 시점의 화면 데이터를 하나의 상태로 묶는다.
 data class GameUiState(
     val status: Status = Status.READY,
     val x: Float = 180f, val y: Float = 565f, val vy: Float = -13f,
@@ -33,6 +34,7 @@ data class GameUiState(
 
 fun difficulty(ms: Long) = (ms / 10000).coerceAtMost(6).toInt()
 
+// AI 활용 · 진행 시간에 맞춰 폭과 간격을 바꾸되 일반 점프 범위를 고려한다.
 fun nextPlatform(top: Platform, random: Random, stage: Int): Platform {
     // 이동 발판 두 개가 반대쪽 끝에 있어도 보통 점프로 건널 수 있게 제한한다.
     val delta = random.nextInt(82+7*stage,131+2*stage) * if (top.origin < 180) 1 else -1
@@ -48,7 +50,8 @@ fun nextPlatform(top: Platform, random: Random, stage: Int): Platform {
         width=84f-stage*6)
 }
 
-// 한 단계는 16ms. 최대 점프 높이는 약 147, 이동 거리는 한 단계에 6.
+// delay(16)은 대기 요청값이다. 한 단계의 가로 이동량은 6, 일반 점프 높이는 약 147이다.
+// AI 활용 · 매 갱신마다 중력과 이동을 계산하고 낙하 중 발판 윗면 통과를 검사한다.
 fun step(s: GameUiState, direction: Int, random: Random = Random.Default, dtMs: Long = 16): GameUiState {
     if (s.status != Status.PLAYING) return s
     val now = s.elapsedMs + dtMs
@@ -86,6 +89,7 @@ fun step(s: GameUiState, direction: Int, random: Random = Random.Default, dtMs: 
     val shift = max(0f,300f-y)
     val platforms = moved.map { it.copy(y=it.y+shift) }.filter { it.y < 720 }.toMutableList()
     while (platforms.last().y > 0) platforms.add(nextPlatform(platforms.last(), random, stage))
+    // AI 활용 · 아래쪽 발판부터 소멸 시각을 달리 정해 동시에 없어지지 않게 한다.
     if (stage >= 3) {
         // 연속 등반 중에도 화면 밖으로 사라지기 전에 아래쪽 발판부터 무너진다.
         val lifetime = 2100L - (stage-3)*350
