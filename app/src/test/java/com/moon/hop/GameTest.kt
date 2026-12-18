@@ -8,6 +8,23 @@ import kotlin.math.abs
 class GameTest {
     private val play = GameUiState(status=Status.PLAYING)
 
+    @Test fun soundsFollowEventsOnce() {
+        val land = play.copy(y=564f,vy=2f)
+        val bounce = step(land,0)
+        assertEquals(listOf(Cue.HOP),cues(land,bounce))
+        assertTrue(cues(bounce,step(bounce,0)).isEmpty())
+        val spring = land.copy(platforms=land.platforms.map { it.copy(kind=Kind.SPRING) })
+        assertEquals(listOf(Cue.SPRING),cues(spring,step(spring,0)))
+        val fall = play.copy(y=765f,vy=10f)
+        assertEquals(listOf(Cue.GAME_OVER),cues(fall,step(fall,0)))
+        val save = fall.copy(stars=3)
+        assertEquals(listOf(Cue.RESCUE),cues(save,step(save,0)))
+        val star = play.copy(x=265f,y=446f,vy=0f)
+        assertEquals(listOf(Cue.PICKUP),cues(star,step(star,0)))
+        val late = step(play,0,dtMs=30000)
+        assertEquals(listOf(Cue.CRUMBLE),cues(late,step(late,0,dtMs=2100)))
+    }
+
     @Test fun difficultyOnlyChangesNewPlatforms() {
         val late = step(play.copy(elapsedMs=60000),0)
         assertEquals(7,late.level)

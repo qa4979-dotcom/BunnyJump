@@ -26,20 +26,24 @@ import kotlinx.coroutines.*
 class MainActivity : ComponentActivity() {
     private val game by viewModels<GameViewModel>()
     private var music: MediaPlayer? = null
+    private lateinit var effects: GameAudio
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         music = MediaPlayer.create(this, R.raw.moon_hop)?.apply {
             isLooping = true
             setVolume(0.55f, 0.55f)
         }
-        setContent { MaterialTheme { GameScreen(game, music) } }
+        effects = GameAudio(this)
+        setContent { MaterialTheme { GameScreen(game, music, effects) } }
     }
     override fun onPause() {
+        effects.pause()
         music?.takeIf { it.isPlaying }?.pause()
         game.pause()
         super.onPause()
     }
     override fun onDestroy() {
+        effects.release()
         music?.release()
         music = null
         super.onDestroy()
@@ -69,25 +73,31 @@ private fun Tile(text:String, modifier:Modifier=Modifier, color:Color=cream,
 }
 
 @Composable
-fun GameScreen(game: GameViewModel, music: MediaPlayer?) {
+fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
     val s by game.uiState.collectAsState()
     var sound by rememberSaveable { mutableStateOf(true) }
+    var fx by rememberSaveable { mutableStateOf(true) }
     LaunchedEffect(s.status, sound) {
         if (s.status == Status.PLAYING && sound) {
             music?.start()
+            Log.d("MoonAudio","BGM")
         } else {
             music?.takeIf { it.isPlaying }?.pause()
             if (s.status == Status.OVER || s.status == Status.READY) music?.seekTo(0)
         }
     }
     LaunchedEffect(s.status) {
+        if (s.status == Status.PAUSED || s.status == Status.READY) effects.pause()
         if (s.status != Status.PLAYING) return@LaunchedEffect
+        if (fx && game.uiState.value.tick == 0) effects.play(Cue.HOP)
         Log.d("GameLoop","start tick=${s.tick}")
         try {
             var previous = android.os.SystemClock.elapsedRealtime()
             while(isActive) {
                 val now = android.os.SystemClock.elapsedRealtime()
+                val before = game.uiState.value
                 game.advance(now-previous)
+                if (fx) cues(before,game.uiState.value).forEach(effects::play)
                 previous = now
                 delay(16)
             }
@@ -103,8 +113,10 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             GameCanvas(s)
             if(s.status == Status.READY) {
-                Tile(if(sound) "♫ 켜짐" else "♫ 꺼짐",
-                    Modifier.align(Alignment.TopStart).padding(14.dp), size=15) { sound = !sound }
+                Row(Modifier.align(Alignment.TopStart).padding(14.dp),Arrangement.spacedBy(6.dp)) {
+                    Tile(if(sound) "♫ 음악 ON" else "♫ 음악 OFF",size=14) { sound = !sound }
+                    Tile(if(fx) "효과음 ON" else "효과음 OFF",size=14) { fx = !fx }
+                }
                 Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
                     Spacer(Modifier.weight(1.5f))
                     Label("토끼는",32)
@@ -153,6 +165,8 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?) {
                             Label("별 ${s.stars}개 수집   ·   구조 ${s.rescues}회",15)
                             Tile(if(sound) "♫ 음악 켜짐" else "♫ 음악 꺼짐",
                                 Modifier.width(190.dp),size=16) { sound = !sound }
+                            Tile(if(fx) "효과음 켜짐" else "효과음 꺼짐",
+                                Modifier.width(190.dp),size=16) { fx = !fx }
                             Tile(if(paused) "계속하기" else "다시하기",Modifier.width(190.dp),pink) {
                                 game.change(Status.PLAYING)
                             }
