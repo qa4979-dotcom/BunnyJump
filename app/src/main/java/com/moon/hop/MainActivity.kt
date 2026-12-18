@@ -16,8 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import android.media.MediaPlayer
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -25,13 +25,24 @@ import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
     private val game by viewModels<GameViewModel>()
+    private var music: MediaPlayer? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { GameScreen(game) } }
+        music = MediaPlayer.create(this, R.raw.moon_hop)?.apply {
+            isLooping = true
+            setVolume(0.55f, 0.55f)
+        }
+        setContent { MaterialTheme { GameScreen(game, music) } }
     }
     override fun onPause() {
+        music?.takeIf { it.isPlaying }?.pause()
         game.pause()
         super.onPause()
+    }
+    override fun onDestroy() {
+        music?.release()
+        music = null
+        super.onDestroy()
     }
 }
 
@@ -58,8 +69,17 @@ private fun Tile(text:String, modifier:Modifier=Modifier, color:Color=cream,
 }
 
 @Composable
-fun GameScreen(game: GameViewModel) {
+fun GameScreen(game: GameViewModel, music: MediaPlayer?) {
     val s by game.uiState.collectAsState()
+    var sound by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(s.status, sound) {
+        if (s.status == Status.PLAYING && sound) {
+            music?.start()
+        } else {
+            music?.takeIf { it.isPlaying }?.pause()
+            if (s.status == Status.OVER || s.status == Status.READY) music?.seekTo(0)
+        }
+    }
     LaunchedEffect(s.status) {
         if (s.status != Status.PLAYING) return@LaunchedEffect
         Log.d("GameLoop","start tick=${s.tick}")
@@ -83,6 +103,8 @@ fun GameScreen(game: GameViewModel) {
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             GameCanvas(s)
             if(s.status == Status.READY) {
+                Tile(if(sound) "♫ 켜짐" else "♫ 꺼짐",
+                    Modifier.align(Alignment.TopStart).padding(14.dp), size=15) { sound = !sound }
                 Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
                     Spacer(Modifier.weight(1.5f))
                     Label("토끼는",32)
@@ -129,6 +151,8 @@ fun GameScreen(game: GameViewModel) {
                             Label(if(paused) "잠깐 쉬기" else "점프 종료!",28)
                             Label("${s.height} m   ·   최고 ${s.best} m",18)
                             Label("별 ${s.stars}개 수집   ·   구조 ${s.rescues}회",15)
+                            Tile(if(sound) "♫ 음악 켜짐" else "♫ 음악 꺼짐",
+                                Modifier.width(190.dp),size=16) { sound = !sound }
                             Tile(if(paused) "계속하기" else "다시하기",Modifier.width(190.dp),pink) {
                                 game.change(Status.PLAYING)
                             }
