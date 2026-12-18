@@ -47,13 +47,14 @@ private fun DrawScope.island(kind: Kind) {
     }
 }
 
-private fun DrawScope.star() {
-    val rows = listOf("    #    ","   #+#   ","   #o#   ","###ooo###",
-        "#+oooooo#"," #ooooo# ","  #ooo#  "," #oo#oo# "," ### ### ")
+fun DrawScope.coin() {
+    val rows = listOf("  #####  "," #++++o# ","#+oooood#","#+od+ood#",
+        "#ood+ood#","#ood+ood#","#ooooood#"," #ddddd# ","  #####  ")
     rows.forEachIndexed { y,row -> row.forEachIndexed { x,c ->
         if(c!=' ') block(x*2-9,y*2-9,2,2,when(c){
             '#' -> Color(0xff9a4421)
             '+' -> Color.White
+            'd' -> Color(0xffe78614)
             else -> Color(0xffffd12f)
         })
     } }
@@ -69,8 +70,7 @@ fun GameCanvas(s: GameUiState) {
                 translate(180f,407f) {
                     scale(1.55f,1.55f,Offset.Zero) { island(Kind.GRASS) }
                 }
-                drawImage(bunny,dstOffset=IntOffset(115,279),dstSize=IntSize(130,130),
-                    filterQuality=FilterQuality.None)
+                rabbit(bunny,s.wardrobe.wearing,115f,279f,130f,130f)
             } else {
                 for (p in s.platforms) {
                     translate(p.x,p.y) {
@@ -83,7 +83,7 @@ fun GameCanvas(s: GameUiState) {
                             block(-2,-20,4,10,Color.Red)
                             block(-2,-8,4,4,Color.Red)
                         }
-                        if(p.star) translate(0f,-36f+3*sin(s.tick/9f)) { star() }
+                        if(p.coin) translate(0f,-36f+3*sin(s.tick/9f)) { coin() }
                     }
                 }
                 for (e in s.effects) {
@@ -98,8 +98,7 @@ fun GameCanvas(s: GameUiState) {
                     scale(s.facing.toFloat(),1f,Offset.Zero) {
                         rotate(if(s.vy>0) 12f else -5f,Offset(0f,-21f)) {
                             val h = if(s.vy>0) 40 else 46
-                            drawImage(bunny,dstOffset=IntOffset(-23,-h),dstSize=IntSize(46,h),
-                                filterQuality=FilterQuality.None)
+                            rabbit(bunny,s.wardrobe.wearing,-23f,-h.toFloat(),46f,h.toFloat())
                         }
                     }
                 }
@@ -108,4 +107,3 @@ fun GameCanvas(s: GameUiState) {
         }
     }
 }
-

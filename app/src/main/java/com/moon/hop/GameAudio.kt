@@ -17,10 +17,10 @@ fun cues(before: GameUiState, after: GameUiState): List<Cue> = buildList {
         add(Cue.GAME_OVER)
         return@buildList
     }
-    if (after.stars > before.stars) add(Cue.PICKUP)
+    if (after.coins > before.coins) add(Cue.PICKUP)
     if (before.platforms.any { it.expiresAt != null && it.expiresAt <= after.elapsedMs }) add(Cue.CRUMBLE)
     when {
-        after.rescues > before.rescues -> add(Cue.RESCUE)
+        after.lives < before.lives -> add(Cue.RESCUE)
         before.vy >= 0 && after.vy < 0 -> add(if (after.vy < -15f) Cue.SPRING else Cue.HOP)
     }
 }

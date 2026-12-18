@@ -15,12 +15,12 @@ class GameTest {
         assertTrue(cues(bounce,step(bounce,0)).isEmpty())
         val spring = land.copy(platforms=land.platforms.map { it.copy(kind=Kind.SPRING) })
         assertEquals(listOf(Cue.SPRING),cues(spring,step(spring,0)))
-        val fall = play.copy(y=765f,vy=10f)
+        val fall = play.copy(y=765f,vy=10f,lives=1)
         assertEquals(listOf(Cue.GAME_OVER),cues(fall,step(fall,0)))
-        val save = fall.copy(stars=3)
+        val save = fall.copy(lives=2)
         assertEquals(listOf(Cue.RESCUE),cues(save,step(save,0)))
-        val star = play.copy(x=265f,y=446f,vy=0f)
-        assertEquals(listOf(Cue.PICKUP),cues(star,step(star,0)))
+        val coin = play.copy(x=265f,y=446f,vy=0f)
+        assertEquals(listOf(Cue.PICKUP),cues(coin,step(coin,0)))
         val late = step(play,0,dtMs=30000)
         assertEquals(listOf(Cue.CRUMBLE),cues(late,step(late,0,dtMs=2100)))
     }
@@ -59,18 +59,33 @@ class GameTest {
         assertTrue(step(s.copy(platforms=narrow),0).vy>0)
     }
 
-    @Test fun rescueChargesOnlyOnce() {
-        val saved = step(play.copy(stars=5,y=765f,vy=10f),0)
+    @Test fun threeFallsNeverSpendCoins() {
+        val saved = step(play.copy(wardrobe=Wardrobe(8),y=765f,vy=10f),0)
         assertEquals(Status.PLAYING,saved.status)
-        assertEquals(2,saved.availableStars)
+        assertEquals(2,saved.lives)
         assertTrue(saved.vy < 0 && saved.platforms.any { it.y==saved.y && it.x==saved.x })
-        assertEquals(Status.OVER,step(saved.copy(y=765f,vy=10f),0).status)
+        val last = step(saved.copy(y=765f,vy=10f),0)
+        assertEquals(1,last.lives)
+        val over = step(last.copy(y=765f,vy=10f),0)
+        assertEquals(Status.OVER,over.status)
+        assertEquals(0,over.lives)
+        assertEquals(8,over.wardrobe.balance)
+    }
+
+    @Test fun purchaseOnceThenSwitchForFree() {
+        val w = Wardrobe(3)
+        assertEquals(w,w.equip(Outfit.ROYAL))
+        val bought = w.equip(Outfit.SPROUT)
+        assertEquals(0,bought.balance)
+        assertEquals(Outfit.SPROUT,bought.wearing)
+        assertEquals(bought,bought.equip(Outfit.CLASSIC).equip(Outfit.SPROUT))
     }
 
     @Test fun pickupDoesNotRepeat() {
         val s = step(play.copy(x=265f,y=446f,vy=0f),0)
-        assertEquals(1,s.stars)
-        assertEquals(1,step(s,0).stars)
+        assertEquals(1,s.coins)
+        assertEquals(1,step(s,0).wardrobe.balance)
+        assertEquals(1,step(s,0).coins)
         assertTrue(s.effects.single().gold)
         var later = s
         repeat(20) { later = step(later,0) }
@@ -86,6 +101,27 @@ class GameTest {
         assertEquals(186f,vm.uiState.value.x,0.01f)
     }
 
+    @Test fun walletSurvivesRestartAndLivesReset() {
+        val vm = GameViewModel()
+        vm.change(Status.PLAYING)
+        vm.press(1)
+        repeat(14) { vm.advance() }
+        vm.release(1)
+        repeat(30) { vm.advance() }
+        assertEquals(1,vm.uiState.value.wardrobe.balance)
+        vm.press(-1)
+        repeat(300) { vm.advance() }
+        assertEquals(Status.OVER,vm.uiState.value.status)
+        vm.change(Status.SHOP)
+        vm.equip(Outfit.ROYAL)
+        vm.change(Status.PLAYING)
+        val fresh = vm.uiState.value
+        assertEquals(1,fresh.wardrobe.balance)
+        assertEquals(Outfit.CLASSIC,fresh.wardrobe.wearing)
+        assertEquals(0,fresh.coins)
+        assertEquals(3,fresh.lives)
+    }
+
     @Test fun paused() {
         val s = play.copy(status=Status.PAUSED)
         assertEquals(s, step(s,1))
@@ -99,7 +135,7 @@ class GameTest {
 
     @Test fun fallEndsGame() {
         var s = play
-        repeat(100) { s=step(s,-1) }
+        repeat(300) { s=step(s,-1) }
         assertEquals(Status.OVER,s.status)
     }
 
@@ -116,6 +152,6 @@ class GameTest {
             if(old.vy>0 && s.vy<0) target=s.platforms.first { it.y < s.y-10 }
         }
         assertTrue(s.height>1000)
-        assertTrue(s.stars>0)
+        assertTrue(s.coins>0)
     }
 }

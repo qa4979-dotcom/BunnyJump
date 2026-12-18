@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var effects: GameAudio
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        game.connect(WardrobeStore(getSharedPreferences("wardrobe",MODE_PRIVATE)))
         music = MediaPlayer.create(this, R.raw.moon_hop)?.apply {
             isLooping = true
             setVolume(0.55f, 0.55f)
@@ -50,18 +51,18 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val plum = Color(0xff472551)
-private val cream = Color(0xfffff6df)
-private val pink = Color(0xffffafad)
+internal val plum = Color(0xff472551)
+internal val cream = Color(0xfffff6df)
+internal val pink = Color(0xffffafad)
 
 @Composable
-private fun Label(text:String, size:Int, modifier:Modifier=Modifier, color:Color=plum) {
+internal fun Label(text:String, size:Int, modifier:Modifier=Modifier, color:Color=plum) {
     Text(text, modifier, color=color, fontSize=size.sp, fontWeight=FontWeight.Black,
         style=TextStyle(shadow=Shadow(if(color==plum) Color.White else plum,Offset(0f,5f))))
 }
 
 @Composable
-private fun Tile(text:String, modifier:Modifier=Modifier, color:Color=cream,
+internal fun Tile(text:String, modifier:Modifier=Modifier, color:Color=cream,
                  size:Int=21, action:(()->Unit)?=null) {
     val shape = RoundedCornerShape(15.dp)
     Box(modifier.background(plum,shape).padding(bottom=5.dp)
@@ -111,6 +112,10 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
     Box(Modifier.fillMaxSize()) {
         Sky(s)
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+            if (s.status == Status.SHOP) {
+                Shop(s.wardrobe,game::equip,{ game.change(Status.PLAYING) }) { game.change(Status.READY) }
+                return@Box
+            }
             GameCanvas(s)
             if(s.status == Status.READY) {
                 Row(Modifier.align(Alignment.TopStart).padding(14.dp),Arrangement.spacedBy(6.dp)) {
@@ -118,21 +123,26 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
                     Tile(if(fx) "효과음 ON" else "효과음 OFF",size=14) { fx = !fx }
                 }
                 Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Spacer(Modifier.weight(1.5f))
+                    Spacer(Modifier.fillMaxHeight(.15f))
                     Label("토끼는",32)
                     Label("달에 가고 싶어",40,color=Color.White)
-                    Spacer(Modifier.weight(4f))
-                    Label("최고 기록   ${s.best} m",19)
-                    Spacer(Modifier.height(12.dp))
-                    Tile("게임 시작",Modifier.width(208.dp),pink,25) { game.change(Status.PLAYING) }
-                    Spacer(Modifier.height(18.dp))
-                    Label("자동 점프  ·  ◀ ▶ 를 꾹 눌러 이동",15)
-                    Label("별 3개를 모으면 떨어져도 한 번 더!",14)
-                    Spacer(Modifier.weight(1.3f))
+                }
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxHeight(.38f),
+                    horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.SpaceEvenly) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Label("최고  ${s.best} m    ",17)
+                        Gold(s.wardrobe.balance)
+                    }
+                    Tile("게임 시작",Modifier.width(214.dp),pink,23) { game.change(Status.PLAYING) }
+                    Tile("코스튬 상점",Modifier.width(214.dp),Color(0xffffdf83),18) { game.change(Status.SHOP) }
+                    Label("목숨 3개  ·  ◀ ▶ 를 꾹 눌러 이동",14)
                 }
             } else {
                 Row(Modifier.fillMaxWidth().padding(14.dp),Arrangement.SpaceBetween,Alignment.CenterVertically) {
-                    Tile("★ ${s.availableStars}",color=if(s.availableStars>=3) Color(0xffffdc73) else cream,size=17)
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Label("♥".repeat(s.lives)+"♡".repeat(3-s.lives),21,color=Color(0xffff4264))
+                        Gold(s.coins)
+                    }
                     Column(horizontalAlignment=Alignment.CenterHorizontally) {
                         Label("${s.height} m",27,color=Color.White)
                         Label("Lv. ${s.level}",15,color=Color.White)
@@ -140,7 +150,7 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
                     Tile("Ⅱ") { game.pause() }
                 }
                 if(s.status == Status.PLAYING) {
-                    if(s.rescueTicks>0) Tile("★ −3   다시 점프!",Modifier.align(Alignment.Center).offset(y=(-95).dp),size=16)
+                    if(s.rescueTicks>0) Tile("남은 목숨  ${s.lives}개",Modifier.align(Alignment.Center).offset(y=(-95).dp),size=16)
                     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
                         Arrangement.SpaceBetween) {
                         for(d in listOf(-1,1)) {
@@ -157,12 +167,12 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
                     val paused = s.status == Status.PAUSED
                     Box(Modifier.fillMaxSize().background(plum.copy(alpha=0.48f)),Alignment.Center) {
                         Column(Modifier.background(cream,RoundedCornerShape(24.dp))
-                            .border(3.dp,plum,RoundedCornerShape(24.dp)).padding(26.dp),
+                            .border(3.dp,plum,RoundedCornerShape(24.dp)).verticalScroll(rememberScrollState()).padding(22.dp),
                             horizontalAlignment=Alignment.CenterHorizontally,
                             verticalArrangement=Arrangement.spacedBy(14.dp)) {
                             Label(if(paused) "잠깐 쉬기" else "점프 종료!",28)
                             Label("${s.height} m   ·   최고 ${s.best} m",18)
-                            Label("별 ${s.stars}개 수집   ·   구조 ${s.rescues}회",15)
+                            Label("이번 판 +${s.coins}   ·   보유 금화 ${s.wardrobe.balance}개",15)
                             Tile(if(sound) "♫ 음악 켜짐" else "♫ 음악 꺼짐",
                                 Modifier.width(190.dp),size=16) { sound = !sound }
                             Tile(if(fx) "효과음 켜짐" else "효과음 꺼짐",
@@ -170,6 +180,7 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
                             Tile(if(paused) "계속하기" else "다시하기",Modifier.width(190.dp),pink) {
                                 game.change(Status.PLAYING)
                             }
+                            if(!paused) Tile("코스튬 상점",Modifier.width(190.dp),Color(0xffffdf83),17) { game.change(Status.SHOP) }
                             Tile("처음으로",Modifier.width(190.dp)) { game.change(Status.READY) }
                         }
                     }

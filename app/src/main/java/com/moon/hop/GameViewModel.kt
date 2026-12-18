@@ -7,6 +7,21 @@ import kotlinx.coroutines.flow.*
 class GameViewModel : ViewModel() {
     private val state = MutableStateFlow(GameUiState())
     val uiState = state.asStateFlow()
+    private var save: (Wardrobe) -> Unit = {}
+
+    fun connect(store: WardrobeStore) {
+        state.update { it.copy(wardrobe=store.load()) }
+        save = store::save
+    }
+
+    fun equip(outfit: Outfit) {
+        val current = state.value
+        if (current.status != Status.SHOP) return
+        val next = current.wardrobe.equip(outfit)
+        if (next == current.wardrobe) return
+        state.value = current.copy(wardrobe=next)
+        save(next)
+    }
     private val held = mutableIntStateOf(0)
     private var tap = 0
     val direction get() = held.intValue
@@ -23,8 +38,8 @@ class GameViewModel : ViewModel() {
     fun change(status: Status) {
         press(0)
         state.update {
-            if (status == Status.READY || status == Status.PLAYING && it.status != Status.PAUSED)
-                GameUiState(status=status, best=it.best)
+            if (status == Status.READY || status == Status.SHOP || status == Status.PLAYING && it.status != Status.PAUSED)
+                GameUiState(status=status, best=it.best, wardrobe=it.wardrobe)
             else it.copy(status=status)
         }
     }
@@ -37,6 +52,8 @@ class GameViewModel : ViewModel() {
         // 한 프레임보다 짧은 터치도 한 번은 반영한다.
         val d = if (direction == 0) tap else direction
         tap = 0
+        val previous = state.value.wardrobe
         state.update { step(it,d,dtMs=dtMs) }
+        if (state.value.wardrobe != previous) save(state.value.wardrobe)
     }
 }
