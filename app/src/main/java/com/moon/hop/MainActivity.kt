@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import android.media.MediaPlayer
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -32,7 +33,6 @@ class MainActivity : ComponentActivity() {
         game.connect(WardrobeStore(getSharedPreferences("wardrobe",MODE_PRIVATE)))
         music = MediaPlayer.create(this, R.raw.moon_hop)?.apply {
             isLooping = true
-            setVolume(0.55f, 0.55f)
         }
         effects = GameAudio(this)
         setContent { MaterialTheme { GameScreen(game, music, effects) } }
@@ -76,10 +76,16 @@ internal fun Tile(text:String, modifier:Modifier=Modifier, color:Color=cream,
 @Composable
 fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
     val s by game.uiState.collectAsState()
-    var sound by rememberSaveable { mutableStateOf(true) }
-    var fx by rememberSaveable { mutableStateOf(true) }
-    LaunchedEffect(s.status, sound) {
-        if (s.status == Status.PLAYING && sound) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("settings",0) }
+    var settings by remember { mutableStateOf(GameSettings.load(prefs)) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    val fx = settings.effects > 0
+    SideEffect { effects.volume = settings.effects / 100f }
+    LaunchedEffect(s.status, settings.music) {
+        val volume = settings.music / 100f
+        music?.setVolume(volume,volume)
+        if (s.status == Status.PLAYING && volume > 0) {
             music?.start()
             Log.d("MoonAudio","BGM")
         } else {
@@ -106,11 +112,18 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
             Log.d("GameLoop","stop tick=${game.uiState.value.tick} status=${game.uiState.value.status}")
         }
     }
-    BackHandler(s.status != Status.READY) {
+    if (showSettings) {
+        SettingsDialog(settings, { showSettings=false }) {
+            settings=it
+            it.save(prefs)
+            showSettings=false
+        }
+    }
+    BackHandler(!showSettings && s.status != Status.READY) {
         if(s.status == Status.PLAYING) game.pause() else game.change(Status.READY)
     }
     Box(Modifier.fillMaxSize()) {
-        Sky(s)
+        Sky(s, settings.movingSky)
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (s.status == Status.SHOP) {
                 Shop(s.wardrobe,game::equip,{ game.change(Status.PLAYING) }) { game.change(Status.READY) }
@@ -118,10 +131,7 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
             }
             GameCanvas(s)
             if(s.status == Status.READY) {
-                Row(Modifier.align(Alignment.TopStart).padding(14.dp),Arrangement.spacedBy(6.dp)) {
-                    Tile(if(sound) "♫ 음악 ON" else "♫ 음악 OFF",size=14) { sound = !sound }
-                    Tile(if(fx) "효과음 ON" else "효과음 OFF",size=14) { fx = !fx }
-                }
+                Tile("⚙ 설정",Modifier.align(Alignment.TopStart).padding(14.dp),size=17) { showSettings=true }
                 Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally) {
                     Spacer(Modifier.fillMaxHeight(.15f))
                     Label("토끼는",32)
@@ -154,7 +164,7 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
                     Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
                         Arrangement.SpaceBetween) {
                         for(d in listOf(-1,1)) {
-                            Tile(if(d<0) "◀" else "▶",Modifier.size(82.dp).pointerInput(d) {
+                            Tile(if(d<0) "◀" else "▶",Modifier.size(settings.buttonSize.dp).pointerInput(d) {
                                 detectTapGestures(onPress={
                                     game.press(d)
                                     try { tryAwaitRelease() }
@@ -173,10 +183,7 @@ fun GameScreen(game: GameViewModel, music: MediaPlayer?, effects: GameAudio) {
                             Label(if(paused) "잠깐 쉬기" else "점프 종료!",28)
                             Label("${s.height} m   ·   최고 ${s.best} m",18)
                             Label("이번 판 +${s.coins}   ·   보유 금화 ${s.wardrobe.balance}개",15)
-                            Tile(if(sound) "♫ 음악 켜짐" else "♫ 음악 꺼짐",
-                                Modifier.width(190.dp),size=16) { sound = !sound }
-                            Tile(if(fx) "효과음 켜짐" else "효과음 꺼짐",
-                                Modifier.width(190.dp),size=16) { fx = !fx }
+                            Tile("⚙ 설정",Modifier.width(190.dp),size=16) { showSettings=true }
                             Tile(if(paused) "계속하기" else "다시하기",Modifier.width(190.dp),pink) {
                                 game.change(Status.PLAYING)
                             }

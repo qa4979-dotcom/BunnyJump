@@ -56,9 +56,9 @@ private fun DrawScope.planet(r:Int, base:Color, light:Color, ring:Boolean) {
 }
 
 @Composable
-fun Sky(s:GameUiState) {
+fun Sky(s:GameUiState, moving: Boolean) {
     // 도달한 높이뿐 아니라 카메라의 연속 이동량도 반영해 색 전환을 부드럽게 한다.
-    val altitude = s.scroll / 6f
+    val altitude = if (moving) s.scroll / 6f else 0f
     val sky = ImageBitmap.imageResource(R.drawable.sky)
     Canvas(Modifier.fillMaxSize()) {
         if (altitude<85f) {

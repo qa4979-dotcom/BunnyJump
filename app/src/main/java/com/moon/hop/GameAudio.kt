@@ -31,8 +31,10 @@ class GameAudio(context: Context) {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
     private val samples = Cue.entries.associateWith { pool.load(context,it.resource,1) }
 
+    var volume = 0f
+
     fun play(cue: Cue) {
-        val stream = pool.play(samples.getValue(cue),.72f,.72f,1,0,1f)
+        val stream = pool.play(samples.getValue(cue),volume,volume,1,0,1f)
         if (stream != 0) Log.d("MoonAudio",cue.name)
     }
 
