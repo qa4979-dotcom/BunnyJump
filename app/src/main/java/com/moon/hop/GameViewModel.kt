@@ -33,10 +33,10 @@ class GameViewModel : ViewModel() {
         if (state.value.status == Status.PLAYING) change(Status.PAUSED)
     }
 
-    fun advance() {
+    fun advance(dtMs: Long = 16) {
         // 한 프레임보다 짧은 터치도 한 번은 반영한다.
         val d = if (direction == 0) tap else direction
         tap = 0
-        state.update { step(it,d) }
+        state.update { step(it,d,dtMs=dtMs) }
     }
 }

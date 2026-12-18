@@ -64,8 +64,11 @@ fun GameScreen(game: GameViewModel) {
         if (s.status != Status.PLAYING) return@LaunchedEffect
         Log.d("GameLoop","start tick=${s.tick}")
         try {
+            var previous = android.os.SystemClock.elapsedRealtime()
             while(isActive) {
-                game.advance()
+                val now = android.os.SystemClock.elapsedRealtime()
+                game.advance(now-previous)
+                previous = now
                 delay(16)
             }
         } finally {
@@ -96,7 +99,10 @@ fun GameScreen(game: GameViewModel) {
             } else {
                 Row(Modifier.fillMaxWidth().padding(14.dp),Arrangement.SpaceBetween,Alignment.CenterVertically) {
                     Tile("★ ${s.availableStars}",color=if(s.availableStars>=3) Color(0xffffdc73) else cream,size=17)
-                    Label("${s.height} m",30,color=Color.White)
+                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                        Label("${s.height} m",27,color=Color.White)
+                        Label("Lv. ${s.level}",15,color=Color.White)
+                    }
                     Tile("Ⅱ") { game.pause() }
                 }
                 if(s.status == Status.PLAYING) {

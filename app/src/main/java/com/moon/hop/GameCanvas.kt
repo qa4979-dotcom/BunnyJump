@@ -95,7 +95,15 @@ fun GameCanvas(s: GameUiState) {
             } else {
                 for (p in s.platforms) {
                     translate(p.x,p.y) {
-                        island(p.kind)
+                        scale(p.width/84f,1f,Offset.Zero) { island(p.kind) }
+                        val left = p.expiresAt?.minus(s.elapsedMs)
+                        if (left != null && left <= 1200) {
+                            val tint = if(left/120%2==0L) 0.85f else 0.30f
+                            drawRect(Color(0xffff254b).copy(alpha=tint),
+                                Offset(-p.width/2,0f),Size(p.width,14f))
+                            block(-2,-20,4,10,Color.Red)
+                            block(-2,-8,4,4,Color.Red)
+                        }
                         if(p.star) translate(0f,-36f+3*sin(s.tick/9f)) { star() }
                     }
                 }

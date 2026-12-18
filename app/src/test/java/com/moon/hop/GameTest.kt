@@ -8,6 +8,40 @@ import kotlin.math.abs
 class GameTest {
     private val play = GameUiState(status=Status.PLAYING)
 
+    @Test fun difficultyOnlyChangesNewPlatforms() {
+        val late = step(play.copy(elapsedMs=60000),0)
+        assertEquals(7,late.level)
+        assertEquals(84f,late.platforms.first().width,0f)
+        val rng = Random(19)
+        var top = play.platforms.last()
+        repeat(1000) {
+            val p = nextPlatform(top,rng,6)
+            assertEquals(48f,p.width,0f)
+            assertTrue(top.y-p.y in 120f..132f)
+            assertTrue(abs(p.origin-top.origin)<=142f)
+            top = p
+        }
+    }
+
+    @Test fun disappearingPlatformsPauseAndExpireInOrder() {
+        val early = step(play,0,dtMs=29999)
+        assertTrue(early.platforms.all { it.expiresAt==null })
+        val late = step(early,0,dtMs=1)
+        val frozen = late.copy(status=Status.PAUSED)
+        assertEquals(frozen,step(frozen,0,dtMs=60000))
+        val expired = step(late.copy(y=564f,vy=2f),0,dtMs=2100)
+        assertTrue(expired.vy>0)
+        assertEquals(465f,expired.platforms.first().y,0f)
+        assertEquals(365f,step(expired,0,dtMs=500).platforms.first().y,0f)
+    }
+
+    @Test fun narrowPlatformHasNarrowCollision() {
+        val s = play.copy(y=564f,vy=2f,x=218f)
+        assertTrue(step(s,0).vy<0)
+        val narrow = s.platforms.map { it.copy(width=48f) }
+        assertTrue(step(s.copy(platforms=narrow),0).vy>0)
+    }
+
     @Test fun rescueChargesOnlyOnce() {
         val saved = step(play.copy(stars=5,y=765f,vy=10f),0)
         assertEquals(Status.PLAYING,saved.status)
